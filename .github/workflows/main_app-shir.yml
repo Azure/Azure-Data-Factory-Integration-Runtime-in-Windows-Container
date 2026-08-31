@@ -8,12 +8,20 @@ on:
 
 jobs:
   build-and-deploy:
-    runs-on: ubuntu-22.04
+    runs-on: windows-2022
 
     steps:
       - uses: actions/checkout@v4
 
+      - name: Start Docker
+        shell: powershell
+        run: |
+          Start-Service -Name Docker
+          (Get-Service -Name Docker).WaitForStatus('Running', '00:01:00')
+          docker ps
+
       - name: Verify Docker
+        shell: powershell
         run: |
           docker version
           docker info
@@ -26,10 +34,12 @@ jobs:
           password: ${{ secrets.AZUREAPPSERVICE_CONTAINERPASSWORD_EE97D31A489844FDBE998481D99F812B }}
 
       - name: Build container
+        shell: powershell
         run: |
-          docker build -t crfeniciadev.azurecr.io/shir:${{ github.sha }} .
+          docker build --isolation=hyperv -t crfeniciadev.azurecr.io/shir:${{ github.sha }} .
 
       - name: Push container
+        shell: powershell
         run: |
           docker push crfeniciadev.azurecr.io/shir:${{ github.sha }}
 
