@@ -5,6 +5,13 @@ function Write-Log($Message) {
     Write-Host "[$(TS)] $Message"
 }
 
+function Hide-Secret($Text, $Secret) {
+    if ($Text -and $Secret) {
+        return ([string]$Text).Replace([string]$Secret, '***')
+    }
+    return $Text
+}
+
 function Check-Is-Registered() {
     $result = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\DataTransfer\DataManagementGateway\ConfigurationManager' -Name HaveRun -ErrorAction SilentlyContinue
     if (($result -ne $null) -and ($result.HaveRun -eq 'Mdw')) {
@@ -36,7 +43,7 @@ function RegisterNewNode {
     )
 
     Write-Log "Start registering a new SHIR node"
-    Write-Log "Registering SHIR node with the node key: $($AUTH_KEY)"
+    Write-Log "Registering SHIR node with the provided authentication key"
 
     if (!$NODE_NAME) {
         $NODE_NAME = $Env:COMPUTERNAME
@@ -73,13 +80,13 @@ function RegisterNewNode {
     if ($StdOutResult)
     {
         Write-Log "Registration output:"
-        $StdOutResult | ForEach-Object { Write-Log $_ }
+        $StdOutResult | ForEach-Object { Write-Log (Hide-Secret $_ $AUTH_KEY) }
     }
 
     if ($StdErrResult)
     {
         Write-Log "Registration errors:"
-        $StdErrResult | ForEach-Object { Write-Log $_ }
+        $StdErrResult | ForEach-Object { Write-Log (Hide-Secret $_ $AUTH_KEY) }
     }
 }
 
